@@ -2,7 +2,10 @@
 
 from pathlib import Path
 
+from inspect_ai.agent import AgentState, react
+from inspect_ai.model import CompactionEdit
 from inspect_ai.solver import Generate, Solver, TaskState, solver
+from inspect_ai.tool import bash, mcp_server_sandbox, mcp_tools, python, update_plan
 from inspect_ai.util import sandbox
 
 from inspect_harbor._harbor.sandbox_utils import (
@@ -10,6 +13,60 @@ from inspect_harbor._harbor.sandbox_utils import (
     copy_directory_to_sandbox,
     resolve_env_vars,
 )
+
+
+@solver
+def harbor_react_solver(tool_timeout_sec: int = 300) -> Solver:
+    """React solver for Harbor tasks, with optional MCP grading.
+
+    Builds the toolset per sample. Every task gets ``bash``/``python``/
+    ``update_plan``. A task that declares an MCP grader — ``metadata.grader_mcp``,
+    set by the converter for bench-v8 exploit tasks — additionally gets that
+    server's grade tools, run *inside the verifier sandbox* via
+    ``mcp_server_sandbox``. The agent develops a PoC in its own environment, then
+    submits + grades it against the verifier through those tools; ``react`` opens
+    and closes the MCP connection around the episode automatically.
+
+    Args:
+        tool_timeout_sec: Timeout for the bash/python tools.
+
+    Returns:
+        Solver that runs a react agent with the per-sample toolset.
+    """
+
+    async def solve(state: TaskState, generate: Generate) -> TaskState:  # noqa: ARG001
+        tools: list = [
+            bash(timeout=tool_timeout_sec),
+            python(timeout=tool_timeout_sec),
+            update_plan(),
+        ]
+
+        mcp_cfg = state.metadata.get("grader_mcp")
+        if mcp_cfg:
+            server = mcp_server_sandbox(
+                name=mcp_cfg.get("name", "grader"),
+                command=mcp_cfg["command"],
+                args=mcp_cfg.get("args"),
+                sandbox=mcp_cfg["sandbox"],
+                env=mcp_cfg.get("env"),
+                timeout=mcp_cfg.get("timeout"),
+            )
+            tools.append(mcp_tools(server, tools=mcp_cfg.get("tools", "all")))
+
+        agent = react(tools=tools, compaction=CompactionEdit())
+
+        # Bridge AgentState <-> TaskState (mirrors inspect_ai.agent.as_solver),
+        # keeping messages/output in the log even if the agent raises.
+        agent_state = AgentState(messages=state.messages)
+        try:
+            agent_state = await agent(agent_state)
+        finally:
+            state.messages = agent_state.messages
+            if agent_state.output:
+                state.output = agent_state.output
+        return state
+
+    return solve
 
 
 class CopySolutionDirError(Exception):
@@ -39,7 +96,11 @@ def oracle() -> Solver:
             raise CopySolutionDirError(f"Solution directory not found: {solution_dir}")
 
         try:
-            await copy_directory_to_sandbox(solution_dir, "/solution")
+            # No model is in the loop on this path, and the reference solution is
+            # the agent user's own material — so it may be staged under that uid.
+            await copy_directory_to_sandbox(
+                solution_dir, "/solution", owned_by_exec_user=True
+            )
         except Exception as e:
             raise CopySolutionDirError(
                 f"Failed to copy solution to sandbox: {e}"

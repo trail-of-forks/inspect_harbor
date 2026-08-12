@@ -12,12 +12,10 @@ from harbor.models.trial.config import TaskConfig
 from harbor.tasks.client import TaskClient
 from inspect_ai import Task, task
 from inspect_ai._util._async import run_coroutine
-from inspect_ai.agent import react
-from inspect_ai.model import CompactionEdit
-from inspect_ai.tool import bash, python, update_plan
 
 from inspect_harbor._harbor.converters import harbor_task_to_sample
 from inspect_harbor._harbor.scorer import harbor_scorer
+from inspect_harbor._harbor.solver import harbor_react_solver
 
 
 @task
@@ -50,12 +48,18 @@ def harbor(
         registry_url: Registry URL for remote datasets.
         registry_path: Path to local registry for datasets.
         dataset_name_version: Dataset ``name@version`` (e.g. ``dataset@1.0``).
-        package_name: Slug of a hub-published dataset in ``org/name`` form (e.g. ``harbor/hello-world``).
-        package_ref: Harbor ref to pin to (digest, revision number, tag, or ``latest``). Defaults to ``latest``.
-        dataset_task_names: Task names to include from dataset (supports glob patterns, multiple values).
-        dataset_exclude_task_names: Task names to exclude from dataset (supports glob patterns, multiple values).
-        n_tasks: Maximum number of tasks to include (applied after task_names/exclude_task_names filtering).
-        disable_verification: Disable task verification. Verification checks whether task files exist.
+        package_name: Slug of a hub-published dataset in ``org/name`` form
+            (e.g. ``harbor/hello-world``).
+        package_ref: Harbor ref to pin to (digest, revision number, tag, or
+            ``latest``). Defaults to ``latest``.
+        dataset_task_names: Task names to include from dataset (supports glob
+            patterns, multiple values).
+        dataset_exclude_task_names: Task names to exclude from dataset (supports
+            glob patterns, multiple values).
+        n_tasks: Maximum number of tasks to include (applied after
+            task_names/exclude_task_names filtering).
+        disable_verification: Disable task verification. Verification checks
+            whether task files exist.
         overwrite_cache: Force re-download and overwrite cached tasks (default: False).
         sandbox_env_name: Sandbox environment name (default: ``docker``).
         override_cpus: Override the number of CPUs for the environment.
@@ -96,10 +100,7 @@ def harbor(
 
     return Task(
         dataset=samples,
-        solver=react(
-            tools=[bash(timeout=300), python(timeout=300), update_plan()],
-            compaction=CompactionEdit(),
-        ),
+        solver=harbor_react_solver(),
         scorer=harbor_scorer(),
     )
 
@@ -129,12 +130,18 @@ def load_harbor_tasks(
         registry_url: Registry URL for remote datasets.
         registry_path: Path to local registry for datasets.
         dataset_name_version: Dataset ``name@version`` (e.g. ``dataset@1.0``).
-        package_name: Slug of a hub-published dataset in ``org/name`` form (e.g. ``harbor/hello-world``).
-        package_ref: Harbor ref to pin to (digest, revision number, tag, or ``latest``). Defaults to ``latest``.
-        dataset_task_names: Task names to include from dataset (supports glob patterns, multiple values).
-        dataset_exclude_task_names: Task names to exclude from dataset (supports glob patterns, multiple values).
-        n_tasks: Maximum number of tasks to include (applied after task_names/exclude_task_names filtering).
-        disable_verification: Disable task verification. Verification checks whether task files exist.
+        package_name: Slug of a hub-published dataset in ``org/name`` form
+            (e.g. ``harbor/hello-world``).
+        package_ref: Harbor ref to pin to (digest, revision number, tag, or
+            ``latest``). Defaults to ``latest``.
+        dataset_task_names: Task names to include from dataset (supports glob
+            patterns, multiple values).
+        dataset_exclude_task_names: Task names to exclude from dataset (supports
+            glob patterns, multiple values).
+        n_tasks: Maximum number of tasks to include (applied after
+            task_names/exclude_task_names filtering).
+        disable_verification: Disable task verification. Verification checks
+            whether task files exist.
         overwrite_cache: Force re-download and overwrite cached tasks.
 
     Returns:
@@ -250,11 +257,10 @@ def _build_harbor_tasks(
         if env.skills_dir is not None:
             skills_dir.append(t.name)
         # We can't enforce an egress allowlist, so flag it as degraded below.
-        # Harbor enforces it with an involved setup we don't reproduce, and it
-        # can't be expressed through inspect_ai's ComposeConfig (its
-        # ComposeService model rejects cap_add/sysctls); inspect_ai has no
-        # native egress-allowlist primitive — only network_mode none/bridge/
-        # host. See https://github.com/meridianlabs-ai/inspect_harbor/issues/118.
+        # Harbor enforces it with an egress sidecar we don't reproduce, and
+        # inspect_ai has no native egress-allowlist primitive — only
+        # network_mode none/bridge/host.
+        # See https://github.com/meridianlabs-ai/inspect_harbor/issues/118.
         if env.network_mode == NetworkMode.ALLOWLIST:
             allowlist.append(t.name)
 
@@ -267,7 +273,7 @@ def _build_harbor_tasks(
         )
     if blocking:
         raise NotImplementedError(
-            "task.toml features not yet supported by inspect_harbor:\n  - "
+            "task.toml features not yet supported by the packaged Harbor adapter:\n  - "
             + "\n  - ".join(blocking)
         )
 
@@ -283,7 +289,7 @@ def _build_harbor_tasks(
         )
     if degraded:
         warnings.warn(
-            "task.toml fields declared but not wired up by inspect_harbor "
+            "task.toml fields declared but not wired up by the packaged Harbor adapter "
             "(task will run with degraded fidelity):\n  - " + "\n  - ".join(degraded),
             UserWarning,
             stacklevel=2,
@@ -324,9 +330,7 @@ def _load_local_path(
     disable_verification: bool,
 ) -> list[Path]:
     """Load from a local path - either a single task or a dataset directory."""
-    is_task: bool = HarborTask.is_valid_dir(
-        path, disable_verification=disable_verification
-    )
+    is_task = HarborTask.is_valid_dir(path, disable_verification=disable_verification)
 
     if is_task:
         return [path]

@@ -1,5 +1,10 @@
 # Inspect Harbor
 
+> This directory is the offsec-bench fork, synchronized with upstream
+> [`meridianlabs-ai/inspect_harbor`](https://github.com/meridianlabs-ai/inspect_harbor)
+> at `v0.7.2` (`656ffd4`). See [FORK_CHANGES.md](FORK_CHANGES.md) for the maintained
+> local delta.
+
 [Harbor](https://harborframework.com/) is a framework for building, evaluating, and optimizing AI agents in containerized environments. Inspect Harbor provides an interface to run Harbor tasks using [Inspect AI](https://inspect.aisi.org.uk/).
 
 ```bash

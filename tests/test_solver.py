@@ -52,7 +52,9 @@ async def test_oracle_executes_solution_script():
         solver_fn = oracle()
         result_state = await solver_fn(state, Mock())
 
-        mock_copy.assert_called_once_with(Path("/fake/solution"), "/solution")
+        mock_copy.assert_called_once_with(
+            Path("/fake/solution"), "/solution", owned_by_exec_user=True
+        )
 
         assert len(exec_calls) == 1
         assert exec_calls[0] == ["bash", "-l", "/solution/solve.sh"]
@@ -406,6 +408,10 @@ async def test_oracle_solve_path_not_relative_to_solution_dir():
 
     with (
         patch("inspect_harbor._harbor.solver.sandbox", return_value=mock_sandbox),
+        patch(
+            "inspect_harbor._harbor.solver.copy_directory_to_sandbox",
+            new_callable=AsyncMock,
+        ),
         patch("pathlib.Path.exists", return_value=True),
         pytest.raises(
             CopySolutionDirError,

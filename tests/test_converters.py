@@ -52,7 +52,7 @@ services:
 
     with (
         patch("pathlib.Path.exists") as mock_exists,
-        patch("builtins.open", mock_open(read_data=compose_yaml_content)),
+        patch("pathlib.Path.open", mock_open(read_data=compose_yaml_content)),
     ):
         # docker-compose.yaml exists, Dockerfile does not
         mock_exists.side_effect = lambda: True
@@ -353,7 +353,7 @@ services:
 
     with (
         patch("pathlib.Path.exists") as mock_exists,
-        patch("builtins.open", mock_open(read_data=compose_yaml_content)),
+        patch("pathlib.Path.open", mock_open(read_data=compose_yaml_content)),
     ):
         mock_exists.side_effect = lambda: True
         result = harbor_to_compose_config(mock_task)
@@ -390,7 +390,7 @@ services:
 
     with (
         patch("pathlib.Path.exists") as mock_exists,
-        patch("builtins.open", mock_open(read_data=compose_yaml_content)),
+        patch("pathlib.Path.open", mock_open(read_data=compose_yaml_content)),
     ):
         mock_exists.side_effect = lambda: True
 
@@ -426,7 +426,7 @@ services:
 
     with (
         patch("pathlib.Path.exists") as mock_exists,
-        patch("builtins.open", mock_open(read_data=compose_yaml_content)),
+        patch("pathlib.Path.open", mock_open(read_data=compose_yaml_content)),
     ):
         mock_exists.side_effect = lambda: True
 
@@ -465,7 +465,7 @@ services:
 
     with (
         patch("pathlib.Path.exists") as mock_exists,
-        patch("builtins.open", mock_open(read_data=compose_yaml_content)),
+        patch("pathlib.Path.open", mock_open(read_data=compose_yaml_content)),
     ):
         mock_exists.side_effect = lambda: True
 
@@ -594,7 +594,7 @@ def test_compose_yaml_explicit_networks_not_clobbered_by_network_mode():
 
     with (
         patch("pathlib.Path.exists") as mock_exists,
-        patch("builtins.open", mock_open(read_data=EXPLICIT_NETWORKS_YAML)),
+        patch("pathlib.Path.open", mock_open(read_data=EXPLICIT_NETWORKS_YAML)),
     ):
         mock_exists.side_effect = lambda: True
         result = harbor_to_compose_config(mock_task)
@@ -628,7 +628,7 @@ def test_compose_yaml_no_network_leaves_explicit_networks_alone():
 
     with (
         patch("pathlib.Path.exists") as mock_exists,
-        patch("builtins.open", mock_open(read_data=EXPLICIT_NETWORKS_YAML)),
+        patch("pathlib.Path.open", mock_open(read_data=EXPLICIT_NETWORKS_YAML)),
     ):
         mock_exists.side_effect = lambda: True
         result = harbor_to_compose_config(mock_task)
@@ -647,7 +647,7 @@ def test_compose_yaml_no_network_still_isolates_services_without_networks():
 
     with (
         patch("pathlib.Path.exists") as mock_exists,
-        patch("builtins.open", mock_open(read_data=MULTI_SERVICE_YAML)),
+        patch("pathlib.Path.open", mock_open(read_data=MULTI_SERVICE_YAML)),
     ):
         mock_exists.side_effect = lambda: True
         result = harbor_to_compose_config(mock_task)
@@ -1281,7 +1281,7 @@ def test_multi_service_resources_only_on_default_service():
 
     with (
         patch("pathlib.Path.exists") as mock_exists,
-        patch("builtins.open", mock_open(read_data=MULTI_SERVICE_YAML)),
+        patch("pathlib.Path.open", mock_open(read_data=MULTI_SERVICE_YAML)),
     ):
         mock_exists.side_effect = lambda: True
         result = harbor_to_compose_config(mock_task)
@@ -1301,7 +1301,7 @@ def test_multi_service_overrides_only_on_default_service():
 
     with (
         patch("pathlib.Path.exists") as mock_exists,
-        patch("builtins.open", mock_open(read_data=MULTI_SERVICE_YAML)),
+        patch("pathlib.Path.open", mock_open(read_data=MULTI_SERVICE_YAML)),
     ):
         mock_exists.side_effect = lambda: True
         result = harbor_to_compose_config(
@@ -1320,7 +1320,7 @@ def test_multi_service_gpu_only_on_default_service():
 
     with (
         patch("pathlib.Path.exists") as mock_exists,
-        patch("builtins.open", mock_open(read_data=MULTI_SERVICE_YAML)),
+        patch("pathlib.Path.open", mock_open(read_data=MULTI_SERVICE_YAML)),
     ):
         mock_exists.side_effect = lambda: True
         result = harbor_to_compose_config(mock_task)
@@ -1335,7 +1335,7 @@ def test_multi_service_network_isolation_all_services():
 
     with (
         patch("pathlib.Path.exists") as mock_exists,
-        patch("builtins.open", mock_open(read_data=MULTI_SERVICE_YAML)),
+        patch("pathlib.Path.open", mock_open(read_data=MULTI_SERVICE_YAML)),
     ):
         mock_exists.side_effect = lambda: True
         result = harbor_to_compose_config(mock_task)
@@ -1358,7 +1358,7 @@ services:
 
     with (
         patch("pathlib.Path.exists") as mock_exists,
-        patch("builtins.open", mock_open(read_data=yaml_with_x_default)),
+        patch("pathlib.Path.open", mock_open(read_data=yaml_with_x_default)),
     ):
         mock_exists.side_effect = lambda: True
         result = harbor_to_compose_config(mock_task)
@@ -1383,7 +1383,7 @@ services:
 
     with (
         patch("pathlib.Path.exists") as mock_exists,
-        patch("builtins.open", mock_open(read_data=yaml_no_default)),
+        patch("pathlib.Path.open", mock_open(read_data=yaml_no_default)),
     ):
         mock_exists.side_effect = lambda: True
         result = harbor_to_compose_config(mock_task)
@@ -1904,7 +1904,7 @@ services:
 
     with (
         patch("pathlib.Path.exists") as mock_exists,
-        patch("builtins.open", mock_open(read_data=compose_yaml)),
+        patch("pathlib.Path.open", mock_open(read_data=compose_yaml)),
     ):
         mock_exists.side_effect = lambda: True
         result = harbor_to_compose_config(mock_task)
@@ -1930,7 +1930,7 @@ services:
 
     with (
         patch("pathlib.Path.exists") as mock_exists,
-        patch("builtins.open", mock_open(read_data=compose_yaml)),
+        patch("pathlib.Path.open", mock_open(read_data=compose_yaml)),
     ):
         mock_exists.side_effect = lambda: True
         with pytest.warns(UserWarning, match="healthcheck-task"):
